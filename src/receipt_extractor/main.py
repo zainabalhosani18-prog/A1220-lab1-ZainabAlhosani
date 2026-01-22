@@ -13,6 +13,26 @@ import json
 from . import file_io as io_mod
 from . import gpt
 
+def sanitize_amount(value):
+    """Sanitize the extracted amount by removing '$' and converting to float.
+
+    Args:
+        value: The amount value returned by the language model.
+
+    Returns:
+        The sanitized amount as a float if possible; otherwise the original value.
+    """
+    if isinstance(value, str):
+        value = value.replace("$", "").strip()
+        try:
+            return float(value)
+        except ValueError:
+            return value
+    if isinstance(value, (int, float)):
+        return float(value)
+    return value
+
+
 
 def process_directory(dirpath: str) -> dict:
     """Process all receipt image files in a directory.
@@ -33,6 +53,7 @@ def process_directory(dirpath: str) -> dict:
     for name, path in io_mod.list_files(dirpath):
         image_b64 = io_mod.encode_file(path)
         data = gpt.extract_receipt_info(image_b64)
+        data["amount"] = sanitize_amount(data.get("amount"))
         results[name] = data
     return results
 
